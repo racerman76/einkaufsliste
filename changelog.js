@@ -3,6 +3,15 @@
 // Aus diesen Texten entstehen die Release-Beschreibungen auf GitHub und das Fenster „Neuigkeiten“ in der App.
 export const AENDERUNGEN = [
   {
+    version: '1.22.0', titel: 'Über 300 Bilder für eigene Artikel',
+    punkte: [
+      'Unter 🧺 → ✎ → „🍎 Bilder“ gibt es jetzt rund 300 fertige Bilder zum Antippen – Lebensmittel, Getränke, Drogerie, Haushalt, Werkzeug, Garten, Schreibwaren und Kleidung. Darunter auch Dinge, die es als Emoji nicht gibt, z. B. Maultaschen, Brezel, Champignons, Marmeladenglas, Pflaster, Wärmflasche, Kaffeemaschine oder Waschmaschine.',
+      'Mit Suchfeld: Es ist schon mit dem Artikelnamen vorbelegt, also z. B. „Zahnbürste“ eintippen und das passende Bild antippen. Kein Foto, kein Zuschneiden nötig.',
+      'Die Bilder sehen auf allen Handys gleich aus. Foto, Galerie und die bisherigen Emojis gibt es weiterhin.',
+      'Bilder: OpenMoji (openmoji.org), Lizenz CC BY-SA 4.0.',
+    ],
+  },
+  {
     version: '1.21.1', titel: 'Fehler behoben und Rückgängig beim Löschen',
     punkte: [
       'Unbekannte Artikel landen jetzt unter „Sonstiges“ statt in der Kategorie des vorher eingegebenen Artikels (z. B. nicht mehr im Kühlregal nach der Milch). Eine von Hand gewählte Kategorie bleibt erhalten.',

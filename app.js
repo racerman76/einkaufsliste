@@ -254,19 +254,33 @@ const katVorschau = () => {
   $('katBildWeg').hidden = !katBild;
 };
 $('katIcon').addEventListener('input', katVorschau);
-// Vorhandene Symbole zum Antippen; Antippen ersetzt auch ein eigenes Bild
-function katSymbole() {
-  const ist = $('katIcon').value.trim();
-  $('katSymbole').replaceChildren(...ALLE_SYMBOLE.map(s => {
-    const b = el('button', { type: 'button', textContent: s, className: s === ist && !katBild ? 'on' : '', ariaLabel: 'Symbol ' + s });
-    b.onclick = () => { $('katIcon').value = s; katBild = null; katVorschau(); katSymbole(); };
-    return b;
-  }));
+// Bildpaket (OpenMoji, ~300 Bilder mit deutschen Namen) – wird erst beim ersten Öffnen geladen
+let PAKET = null;
+const svgUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+// Suche tolerant: Umlaute (ä/ae/a) und einfache Mehrzahl-Endungen („Äpfel“ findet „Apfel“, „Tomaten“ findet „Tomate“)
+const ohneUml = s => s.toLowerCase().replace(/ä|ae/g, 'a').replace(/ö|oe/g, 'o').replace(/ü|ue/g, 'u').replace(/ß/g, 'ss');
+const suchtext = ohneUml;
+const passt = (text, q) => { const t = ohneUml(text); return t.includes(q) || (q.length > 4 && t.includes(q.replace(/(en|n|e|s)$/, ''))); };
+// Emojis und Bilder zum Antippen; Antippen ersetzt ein vorher gewähltes Symbol bzw. Foto
+async function katSymbole() {
+  if (!PAKET) try { PAKET = (await import('./symbolpaket.js')).default; } catch { PAKET = []; }
+  const ist = $('katIcon').value.trim(), q = suchtext($('katSymbolSuche').value.trim());
+  const knopf = (inhalt, label, an, fn) => { const b = el('button', { type: 'button', className: an ? 'on' : '', ariaLabel: label, title: label }, inhalt); b.onclick = fn; return b; };
+  const bilder = PAKET.filter(([n, t]) => !q || passt(n + ' ' + t, q)).map(([n, , svg]) => {
+    const url = svgUrl(svg);
+    return knopf(el('img', { src: url, alt: '', loading: 'lazy' }), n, katBild === url, () => { katBild = url; katVorschau(); katSymbole(); });
+  });
+  // Emojis haben keine Namen → nur ohne Suchbegriff zeigen
+  const emojis = q ? [] : ALLE_SYMBOLE.map(s => knopf(s, 'Symbol ' + s, s === ist && !katBild, () => { $('katIcon').value = s; katBild = null; katVorschau(); katSymbole(); }));
+  $('katSymbole').replaceChildren(
+    ...(bilder.length ? [el('h4', { textContent: `Bilder (${bilder.length})` }), ...bilder] : [el('h4', { textContent: 'Kein Bild gefunden' })]),
+    ...(emojis.length ? [el('h4', { textContent: 'Emojis' }), ...emojis] : []));
 }
+$('katSymbolSuche').addEventListener('input', () => katSymbole());
 $('katSymbolWahl').onclick = () => {
-  const auf = $('katSymbole').hidden;
-  $('katSymbole').hidden = !auf; $('katSymbolWahl').ariaExpanded = String(auf);
-  if (auf) katSymbole();
+  const auf = $('katSymbolBox').hidden;
+  $('katSymbolBox').hidden = !auf; $('katSymbolWahl').ariaExpanded = String(auf);
+  if (auf) { $('katSymbolSuche').value = $('katName').value.trim(); katSymbole(); } // gleich nach dem Artikelnamen suchen
 };
 $('katBildWahl').onclick = () => $('katBildDatei').click();
 $('katFoto').onclick = () => $('katFotoDatei').click(); // öffnet direkt die Kamera (am PC: Dateiauswahl)
@@ -286,7 +300,7 @@ function katBearbeiten(e) {
   $('katCat').replaceChildren(...catOrder(doc.lists[cur], CATS).map(c => el('option', { value: c, textContent: katName(c) })));
   $('katCat').value = CATS.includes(e.cat) ? e.cat : 'Sonstiges';
   $('katDel').hidden = !!e.neu;
-  $('katSymbole').hidden = true; $('katSymbolWahl').ariaExpanded = 'false';
+  $('katSymbolBox').hidden = true; $('katSymbolWahl').ariaExpanded = 'false';
   $('katDlg').returnValue = '';
   $('katDlg').showModal();
 }
