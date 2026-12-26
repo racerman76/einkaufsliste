@@ -3,6 +3,13 @@
 // Aus diesen Texten entstehen die Release-Beschreibungen auf GitHub und das Fenster „Neuigkeiten“ in der App.
 export const AENDERUNGEN = [
   {
+    version: '1.21.0', titel: 'Einheit ist Pflicht bei der Symbol-Auswahl',
+    punkte: [
+      'Wer in der Symbol-Auswahl 🧺 einen Artikel antippt, muss jetzt neben der Menge auch die Einheit wählen (z. B. Stück, l, kg, Pck.). Erst dann lässt sich mit „Speichern“ hinzufügen.',
+      'Beim normalen Ändern eines Artikels auf der Liste bleiben Menge und Einheit weiterhin freiwillig.',
+    ],
+  },
+  {
     version: '1.20.0', titel: 'Lokale Version wieder entfernt',
     punkte: [
       'Die in 1.19.0 eingebaute lokale Version (ohne GitHub) ist wieder herausgenommen. Die App ist wieder genau so wie in Version 1.18.0 – Daten weiter auf GitHub, gemeinsam mit der Familie.',

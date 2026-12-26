@@ -127,7 +127,7 @@ const teileMenge = q => { const m = String(q || '').trim().match(/^([\d.,\/½¼�
 function editItem(i, neu = false) {
   editing = i; editNeu = neu;
   $('edTitel').textContent = neu ? i.name + ' hinzufügen' : 'Artikel ändern';
-  $('edDel').hidden = neu; $('edQty').required = neu;
+  $('edDel').hidden = neu; $('edQty').required = $('edUnit').required = neu; // Symbol-Auswahl: Menge und Einheit Pflicht
   const [zahl, einheit] = teileMenge(i.qty);
   $('edName').value = i.name; $('edQty').value = zahl;
   $('edUnit').replaceChildren(...[...new Set([...EINHEITEN, einheit])].map(u => el('option', { value: u, textContent: u || '–' })));
