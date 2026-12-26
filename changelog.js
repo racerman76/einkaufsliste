@@ -3,6 +3,16 @@
 // Aus diesen Texten entstehen die Release-Beschreibungen auf GitHub und das Fenster „Neuigkeiten“ in der App.
 export const AENDERUNGEN = [
   {
+    version: '1.21.1', titel: 'Fehler behoben und Rückgängig beim Löschen',
+    punkte: [
+      'Unbekannte Artikel landen jetzt unter „Sonstiges“ statt in der Kategorie des vorher eingegebenen Artikels (z. B. nicht mehr im Kühlregal nach der Milch). Eine von Hand gewählte Kategorie bleibt erhalten.',
+      'Auch über „… hinzufügen“ in der Suche der Symbol-Auswahl müssen jetzt Menge und Einheit eingetragen werden.',
+      'Löschen lässt sich rückgängig machen: beim ✕ am Artikel, bei „Erledigte entfernen“, beim zweiten Antippen einer Kachel und im Bearbeiten-Fenster.',
+      'Der Abgleich klappt auch, wenn die Daten auf GitHub größer als 1 MB werden (z. B. durch viele eigene Fotos).',
+      'Lange Artikelnamen werden nicht mehr mitten im Wort umgebrochen, sondern an Leerzeichen bzw. mit Silbentrennung.',
+    ],
+  },
+  {
     version: '1.21.0', titel: 'Einheit ist Pflicht bei der Symbol-Auswahl',
     punkte: [
       'Wer in der Symbol-Auswahl 🧺 einen Artikel antippt, muss jetzt neben der Menge auch die Einheit wählen (z. B. Stück, l, kg, Pck.). Erst dann lässt sich mit „Speichern“ hinzufügen.',

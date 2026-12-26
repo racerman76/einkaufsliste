@@ -85,7 +85,7 @@ function row(i) {
   const qty = el('button', { className: 'qty', textContent: i.qty || 'Menge', title: 'Ändern' });
   qty.onclick = () => editItem(i);
   const del = el('button', { className: 'del', textContent: '✕', title: 'Löschen', ariaLabel: i.name + ' löschen' });
-  del.onclick = () => touch(i, { deleted: true });
+  del.onclick = () => loeschen(i);
   // Name antippen = Artikel bearbeiten
   const name = el('button', { type: 'button', className: 'name', textContent: i.name, title: 'Ändern', ariaLabel: i.name + ' ändern' });
   name.onclick = () => editItem(i);
@@ -118,6 +118,12 @@ function render() {
   if ($('pickDlg').open) renderPicker();
 }
 
+// Artikel löschen – mit „Rückgängig“ im Hinweis
+function loeschen(i) {
+  touch(i, { deleted: true });
+  toast(`„${i.name}“ gelöscht.`, () => touch(i, { deleted: false }));
+}
+
 // ---------- Artikel bearbeiten ----------
 let editing = null, editNeu = false;
 const EINHEITEN = ['', 'Stück', 'g', 'kg', 'ml', 'l', 'Pck.', 'Fl.', 'Dose', 'Becher', 'Bund', 'Glas'];
@@ -143,7 +149,7 @@ $('editDlg').addEventListener('close', () => {
   const i = editing; editing = null;
   if (!i) return;
   const r = $('editDlg').returnValue;
-  if (r === 'del') return touch(i, { deleted: true });
+  if (r === 'del') return loeschen(i);
   const name = $('edName').value.trim();
   if (r !== 'save' || !name) return;
   const qty = [$('edQty').value.trim(), $('edUnit').value].filter(Boolean).join(' ');
@@ -192,7 +198,7 @@ function renderPicker() {
     const on = !pickEdit && offen.get(e.name.toLowerCase());
     const b = el('button', { type: 'button', className: 'tile' + (on ? ' on' : ''), ariaPressed: on ? 'true' : 'false' },
       symbolEl(e.bild, e.icon || symbolFuer(KAT, e.name, e.cat)), el('span', { textContent: e.name }));
-    b.onclick = () => pickEdit ? katBearbeiten(e) : on ? touch(on, { deleted: true }) : editItem({ name: e.name, qty: '', cat: e.cat }, true);
+    b.onclick = () => pickEdit ? katBearbeiten(e) : on ? loeschen(on) : editItem({ name: e.name, qty: '', cat: e.cat }, true);
     if (!pickEdit) return b;
     // Bearbeiten-Modus: ✕ an der Kachel = sofort aus der Auswahl entfernen
     const x = el('button', { type: 'button', className: 'tilex', textContent: '✕', title: 'Aus der Auswahl entfernen', ariaLabel: e.name + ' aus der Auswahl entfernen' });
@@ -217,7 +223,8 @@ function renderPicker() {
   } else if (q && !alle.some(e => e.name.toLowerCase() === q)) {
     // Suchbegriff ohne Treffer: als neuen Artikel anbieten
     teile.unshift(knopf(`„${$('pickSearch').value.trim()}“ hinzufügen`, () => {
-      addItem($('pickSearch').value, '', 'Sonstiges'); $('pickSearch').value = ''; renderPicker();
+      const name = $('pickSearch').value.trim(); $('pickSearch').value = ''; renderPicker();
+      editItem({ name, qty: '', cat: lastCat(name) || AUFFANG }, true); // wie Kachel: Menge und Einheit Pflicht
     }));
   }
   $('pickGrid').replaceChildren(...teile);
@@ -308,7 +315,14 @@ async function ghGet() {
   if (r.status === 404) return { doc: emptyDoc(), sha: null };
   if (!r.ok) throw new Error(r.status === 401 ? 'Token ungültig' : 'GitHub ' + r.status);
   const j = await r.json();
-  return { doc: JSON.parse(b64dec(j.content)), sha: j.sha };
+  // Über 1 MB liefert die Contents-API keinen Inhalt mit – dann die Datei über die Git-Blob-API holen (bis 100 MB)
+  let inhalt = j.content;
+  if (!inhalt && j.sha) {
+    const g = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/git/blobs/${j.sha}`, { headers: headers(), cache: 'no-store' });
+    if (!g.ok) throw new Error('GitHub ' + g.status);
+    inhalt = (await g.json()).content;
+  }
+  return { doc: JSON.parse(b64dec(inhalt)), sha: j.sha };
 }
 
 async function ghPut(content, prevSha) {
@@ -345,17 +359,29 @@ async function sync() {
 }
 
 // ---------- Bedienung ----------
-$('name').addEventListener('input', e => { const v = e.target.value.trim(); const c = lastCat(v) || sucheKat(KAT, v)?.cat; if (c) $('cat').value = c; });
+// Kategorie passend zum Namen vorschlagen; unbekannter Artikel → „Sonstiges“, außer die Kategorie wurde von Hand gewählt
+let catVonHand = false;
+$('cat').addEventListener('change', () => { catVonHand = true; });
+$('name').addEventListener('input', e => {
+  const v = e.target.value.trim(); const c = lastCat(v) || sucheKat(KAT, v)?.cat;
+  if (c) $('cat').value = c; else if (!catVonHand) $('cat').value = AUFFANG;
+});
 $('addForm').onsubmit = e => {
   e.preventDefault();
   addItem($('name').value, $('qty').value.trim(), $('cat').value);
-  $('name').value = ''; $('qty').value = ''; $('name').focus();
+  $('name').value = ''; $('qty').value = ''; catVonHand = false; $('name').focus();
 };
 $('listSel').onchange = e => { cur = e.target.value; localStorage.setItem('ek-cur', cur); render(); };
 $('clearDone').onclick = () => {
   const t = Date.now();
-  for (const i of items()) if (i.done) Object.assign(i, { deleted: true, updatedAt: t });
+  const weg = items().filter(i => i.done);
+  for (const i of weg) Object.assign(i, { deleted: true, updatedAt: t });
   dirty = true; save(); render(); scheduleSync(500);
+  toast(`${weg.length} erledigte Artikel entfernt.`, () => {
+    const t2 = Date.now();
+    for (const i of weg) Object.assign(i, { deleted: false, updatedAt: t2 });
+    dirty = true; save(); render(); scheduleSync(500);
+  });
 };
 $('syncBtn').onclick = () => sync();
 
